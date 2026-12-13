@@ -1,3 +1,4 @@
+import React from "react";
 import { useState } from "react";
 import { Sparkles, Send } from "lucide-react";
 import api from "../api";
