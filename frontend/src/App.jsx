@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import api from "./api";
+import VisualizationPanel from "./components/VisualizationPanel";
 
 export default function App() {
   const [token, setToken] = useState(localStorage.getItem("bic_token"));
@@ -507,6 +508,8 @@ export default function App() {
                 </div>
               )}
             </section>
+
+            <VisualizationPanel datasetId={selected.id} />
 
             {/* Data Preview */}
             {preview && (
