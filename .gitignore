@@ -2,3 +2,11 @@ backend/.env
 backend/.venv/ 
 __pycache__/ 
 *.pyc 
+
+# Dependencies
+frontend/node_modules/
+backend/.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
