@@ -15,6 +15,7 @@ import {
 import api from "./api";
 import VisualizationPanel from "./components/VisualizationPanel";
 import AnalyticsPanel from "./components/AnalyticsPanel";
+import AIAssistant from "./components/AIAssistant";
 
 export default function App() {
   const [token, setToken] = useState(localStorage.getItem("bic_token"));
@@ -511,6 +512,7 @@ export default function App() {
             </section>
 
             <AnalyticsPanel datasetId={selected.id} />
+            <AIAssistant datasetId={selected.id} />
             <VisualizationPanel datasetId={selected.id} />
 
             {/* Data Preview */}
