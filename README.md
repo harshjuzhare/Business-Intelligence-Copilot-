@@ -143,3 +143,20 @@ This repository is under active development. The web application includes the ba
 
 **Harsh Juzhare** — B.Tech Information Technology Student  
 GitHub: https://github.com/harshjuzhare
+
+
+## PDF Business Reports
+
+Dataset owners can download a PDF analysis report from the Dataset Details view.
+The report includes dataset-level KPIs, missing-value quality checks, numeric
+column profiles, explainable automated findings, recommendations, and a
+methodology/limitations section.
+
+- API: `GET /api/v1/exports/{dataset_id}/pdf`
+- Authentication: required (Bearer token)
+- Access control: users can export only datasets they own
+- Output: downloadable PDF generated with ReportLab Platypus
+- CSV export remains available at `GET /api/v1/exports/{dataset_id}/csv`
+
+The report uses descriptive statistics and a deterministic 1.5 × IQR outlier
+rule. Outlier flags are potential review items, not confirmed data errors.
