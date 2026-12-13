@@ -52,10 +52,10 @@ async def upload_dataset(
             "Only CSV and XLSX files are supported"
         )
 
-    content = await file.read()
+    content = await file.read(MAX_UPLOAD_SIZE + 1)
 
     if len(content) > MAX_UPLOAD_SIZE:
-        raise HTTPException(413, "File exceeds 10 MB limit")
+        raise HTTPException(413, f"File exceeds the {MAX_UPLOAD_SIZE // (1024 * 1024)} MB upload limit")
 
     if not content:
         raise HTTPException(400, "Empty file")
@@ -83,8 +83,13 @@ async def upload_dataset(
     )
 
     db.add(dataset)
-    db.commit()
-    db.refresh(dataset)
+    try:
+        db.commit()
+        db.refresh(dataset)
+    except Exception as exc:
+        db.rollback()
+        path.unlink(missing_ok=True)
+        raise HTTPException(500, "Could not save dataset metadata") from exc
 
     return {
         "id": dataset.id,
