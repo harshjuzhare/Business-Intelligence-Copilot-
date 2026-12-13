@@ -1,15 +1,25 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
 from app.core.database import Base, engine
 from app.models import User, Dataset
-from app.api import auth, datasets, cleaning, analytics, ai, dashboard, exports
+from app.api import (
+    auth,
+    datasets,
+    cleaning,
+    analytics,
+    ai,
+    dashboard,
+    exports,
+    visualizations,
+)
 
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="Business Intelligence Copilot",
     description="AI-powered data analytics and business intelligence platform",
-    version="1.0.0"
+    version="1.0.0",
 )
 
 app.add_middleware(
@@ -28,10 +38,20 @@ app.include_router(analytics.router, prefix=f"{prefix}/analytics", tags=["Analyt
 app.include_router(ai.router, prefix=f"{prefix}/ai", tags=["AI Intelligence"])
 app.include_router(dashboard.router, prefix=f"{prefix}/dashboard", tags=["Dashboard"])
 app.include_router(exports.router, prefix=f"{prefix}/exports", tags=["Exports"])
+app.include_router(
+    visualizations.router,
+    prefix=f"{prefix}/visualizations",
+    tags=["Data Visualization"],
+)
+
 
 @app.get("/")
 def root():
-    return {"message": "Business Intelligence Copilot API is running", "docs": "/docs"}
+    return {
+        "message": "Business Intelligence Copilot API is running",
+        "docs": "/docs",
+    }
+
 
 @app.get("/health")
 def health():
