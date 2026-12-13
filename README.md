@@ -9,6 +9,7 @@ A full-stack business intelligence application for uploading datasets, exploring
 - Per-user dataset listing, preview, search, pagination, statistics, and deletion.
 - Missing-value handling (mean, median, mode, or row removal) and duplicate removal. Cleaning creates a separate output file and preserves the uploaded source.
 - Numeric statistical summaries, missing-value counts, categorical profiles, duplicate counts, and correlation matrices.
+- Automated dataset insights: data-quality findings, column profiles, and potential numeric outliers using an explainable 1.5×IQR method.
 - Bar, line, pie, and histogram chart data with a React/Recharts interface.
 - Optional Google Gemini assistant that can use a small sample and schema from a selected dataset.
 - Dashboard totals and recent dataset activity.
@@ -115,7 +116,7 @@ All routes below are prefixed with `/api/v1` unless noted.
 | Authentication | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` |
 | Datasets | `POST /datasets/upload`, `GET /datasets/`, `GET /datasets/{id}/preview`, `GET /datasets/{id}/statistics`, `DELETE /datasets/{id}` |
 | Cleaning | `POST /cleaning/{id}` |
-| Analytics | `GET /analytics/{id}/summary`, `GET /analytics/{id}/correlation` |
+| Analytics | `GET /analytics/{id}/summary`, `GET /analytics/{id}/correlation`, `GET /analytics/{id}/insights` |
 | Visualization | `GET /visualizations/{id}/columns`, `GET /visualizations/{id}/chart` |
 | AI | `POST /ai/ask` |
 | Dashboard | `GET /dashboard/overview` |
