@@ -17,6 +17,7 @@ import VisualizationPanel from "./components/VisualizationPanel";
 import AnalyticsPanel from "./components/AnalyticsPanel";
 import AIAssistant from "./components/AIAssistant";
 import InsightsPanel from "./components/InsightsPanel";
+import ReportExportButton from "./components/ReportExportButton";
 
 export default function App() {
   const [token, setToken] = useState(localStorage.getItem("bic_token"));
@@ -512,6 +513,7 @@ export default function App() {
               )}
             </section>
 
+            <ReportExportButton datasetId={selected.id} filename={selected.filename} />
             <AnalyticsPanel datasetId={selected.id} />
             <InsightsPanel datasetId={selected.id} />
             <AIAssistant datasetId={selected.id} />
