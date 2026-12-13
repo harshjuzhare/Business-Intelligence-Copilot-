@@ -33,10 +33,19 @@ export default function App() {
   const [message, setMessage] = useState("");
   const [activeTab, setActiveTab] = useState("dashboard");
 
+  // Pagination and search
+  const [previewPage, setPreviewPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [totalPreviewRows, setTotalPreviewRows] = useState(0);
+  const [totalFilteredRows, setTotalFilteredRows] = useState(0);
+  const [totalPreviewPages, setTotalPreviewPages] = useState(1);
+
   useEffect(() => {
     if (token) loadDashboard();
   }, [token]);
 
+  // Authentication
   async function authenticate(e) {
     e.preventDefault();
     setLoading(true);
@@ -72,6 +81,7 @@ export default function App() {
     }
   }
 
+  // Load dashboard data
   async function loadDashboard() {
     try {
       const [me, list, stats] = await Promise.all([
@@ -84,11 +94,15 @@ export default function App() {
       setDatasets(list.data);
       setOverview(stats.data);
     } catch (error) {
-      if (error.response?.status === 401) logout();
-      else setMessage("Could not load dashboard data.");
+      if (error.response?.status === 401) {
+        logout();
+      } else {
+        setMessage("Could not load dashboard data.");
+      }
     }
   }
 
+  // Upload dataset
   async function uploadDataset(e) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -113,25 +127,72 @@ export default function App() {
     }
   }
 
-  async function openDataset(dataset) {
+  // Open dataset with pagination
+  async function openDataset(
+    dataset,
+    page = 1,
+    size = 20,
+    search = ""
+  ) {
     setSelected(dataset);
-    setPreview(null);
-    setStatistics(null);
 
     try {
       const [previewResponse, statsResponse] = await Promise.all([
-        api.get(`/datasets/${dataset.id}/preview`),
+        api.get(`/datasets/${dataset.id}/preview`, {
+          params: {
+            page,
+            page_size: size,
+            search,
+          },
+        }),
+
         api.get(`/datasets/${dataset.id}/statistics`),
       ]);
 
       setPreview(previewResponse.data);
       setStatistics(statsResponse.data);
+
+      setPreviewPage(previewResponse.data.page);
+      setPageSize(size);
+
+      setTotalPreviewRows(previewResponse.data.total_rows);
+      setTotalFilteredRows(previewResponse.data.filtered_rows);
+      setTotalPreviewPages(previewResponse.data.total_pages);
+
+      setSearchQuery(search);
       setActiveTab("dataset");
-    } catch {
-      setMessage("Unable to load dataset details.");
+    } catch (error) {
+      setMessage(
+        error.response?.data?.detail ||
+          "Unable to load dataset details."
+      );
     }
   }
 
+  // Change preview page
+  function changePreviewPage(page) {
+    if (!selected || page < 1 || page > totalPreviewPages) return;
+
+    openDataset(selected, page, pageSize, searchQuery);
+  }
+
+  // Change page size
+  function changePageSize(size) {
+    if (!selected) return;
+
+    openDataset(selected, 1, size, searchQuery);
+  }
+
+  // Search dataset
+  function searchDataset(e) {
+    e.preventDefault();
+
+    if (!selected) return;
+
+    openDataset(selected, 1, pageSize, searchQuery);
+  }
+
+  // Clean dataset
   async function cleanDataset(id) {
     setLoading(true);
 
@@ -146,6 +207,11 @@ export default function App() {
       );
 
       await loadDashboard();
+
+      // Refresh selected dataset after cleaning
+      if (selected) {
+        await openDataset(selected);
+      }
     } catch (error) {
       setMessage(
         error.response?.data?.detail || "Cleaning failed."
@@ -155,28 +221,38 @@ export default function App() {
     }
   }
 
+  // Delete dataset
   async function deleteDataset(id) {
     if (!window.confirm("Delete this dataset permanently?")) return;
 
     try {
       await api.delete(`/datasets/${id}`);
+
       setMessage("Dataset deleted.");
       setSelected(null);
       setPreview(null);
+      setStatistics(null);
+
       await loadDashboard();
     } catch {
       setMessage("Dataset deletion failed.");
     }
   }
 
+  // Logout
   function logout() {
     localStorage.removeItem("bic_token");
+
     setToken(null);
     setUser(null);
     setDatasets([]);
     setSelected(null);
+    setPreview(null);
+    setStatistics(null);
+    setActiveTab("dashboard");
   }
 
+  // Login / Register page
   if (!token) {
     return (
       <div className="auth-page">
@@ -245,8 +321,10 @@ export default function App() {
     );
   }
 
+  // Main application
   return (
     <div className="app-layout">
+      {/* Sidebar */}
       <aside className="sidebar">
         <div className="sidebar-brand">
           <BarChart3 size={27} />
@@ -285,6 +363,7 @@ export default function App() {
             <div className="avatar">
               {user?.full_name?.charAt(0)?.toUpperCase() || "U"}
             </div>
+
             <div>
               <strong>{user?.full_name || "User"}</strong>
               <small>{user?.email}</small>
@@ -298,6 +377,7 @@ export default function App() {
         </div>
       </aside>
 
+      {/* Main Content */}
       <main className="main-content">
         <header className="topbar">
           <div>
@@ -308,6 +388,7 @@ export default function App() {
                   ? "Your Datasets"
                   : "Dataset Details"}
             </h2>
+
             <p>Business Intelligence and Data Analytics Platform</p>
           </div>
 
@@ -317,6 +398,7 @@ export default function App() {
           </button>
         </header>
 
+        {/* Notifications */}
         {message && (
           <div className="message">
             {message}
@@ -324,17 +406,21 @@ export default function App() {
           </div>
         )}
 
+        {/* Dashboard */}
         {activeTab === "dashboard" && (
           <>
             <section className="welcome-card">
               <div>
                 <span className="eyebrow">INTELLIGENCE OVERVIEW</span>
+
                 <h1>Welcome, {user?.full_name || "User"}</h1>
+
                 <p>
                   Manage datasets, analyze business information,
                   and generate insights.
                 </p>
               </div>
+
               <Sparkles size={48} />
             </section>
 
@@ -344,11 +430,13 @@ export default function App() {
                 value={overview.total_datasets ?? 0}
                 icon={<Database />}
               />
+
               <StatCard
                 title="Total Rows"
                 value={overview.total_rows ?? 0}
                 icon={<FileSpreadsheet />}
               />
+
               <StatCard
                 title="Total Columns"
                 value={overview.total_columns ?? 0}
@@ -365,6 +453,7 @@ export default function App() {
           </>
         )}
 
+        {/* All Datasets */}
         {activeTab === "datasets" && (
           <DatasetSection
             datasets={datasets}
@@ -374,6 +463,7 @@ export default function App() {
           />
         )}
 
+        {/* Dataset Details */}
         {activeTab === "dataset" && selected && (
           <>
             <section className="section-card">
@@ -395,12 +485,21 @@ export default function App() {
 
               {statistics && (
                 <div className="stats-grid compact">
-                  <StatCard title="Rows" value={statistics.rows} />
-                  <StatCard title="Columns" value={statistics.columns} />
+                  <StatCard
+                    title="Rows"
+                    value={statistics.rows}
+                  />
+
+                  <StatCard
+                    title="Columns"
+                    value={statistics.columns}
+                  />
+
                   <StatCard
                     title="Missing Values"
                     value={statistics.missing_values}
                   />
+
                   <StatCard
                     title="Duplicates"
                     value={statistics.duplicates}
@@ -409,10 +508,51 @@ export default function App() {
               )}
             </section>
 
+            {/* Data Preview */}
             {preview && (
               <section className="section-card">
-                <h3>Data Preview</h3>
+                <div className="section-heading">
+                  <div>
+                    <h3>Data Preview</h3>
 
+                    <p>
+                      Showing{" "}
+                      {totalFilteredRows.toLocaleString()} matching
+                      records out of{" "}
+                      {totalPreviewRows.toLocaleString()} total records
+                    </p>
+                  </div>
+                </div>
+
+                {/* Search and Page Size */}
+                <form
+                  className="table-toolbar"
+                  onSubmit={searchDataset}
+                >
+                  <input
+                    type="text"
+                    placeholder="Search customers, email, city..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+
+                  <button type="submit" className="primary-btn">
+                    Search
+                  </button>
+
+                  <select
+                    value={pageSize}
+                    onChange={(e) =>
+                      changePageSize(Number(e.target.value))
+                    }
+                  >
+                    <option value={20}>20 rows</option>
+                    <option value={50}>50 rows</option>
+                    <option value={100}>100 rows</option>
+                  </select>
+                </form>
+
+                {/* Preview Table */}
                 <div className="table-wrapper">
                   <table>
                     <thead>
@@ -435,6 +575,41 @@ export default function App() {
                       ))}
                     </tbody>
                   </table>
+
+                  {preview.data.length === 0 && (
+                    <p className="empty-state">
+                      No matching records found.
+                    </p>
+                  )}
+                </div>
+
+                {/* Pagination */}
+                <div className="pagination">
+                  <span>
+                    Page {previewPage} of {totalPreviewPages}
+                  </span>
+
+                  <div>
+                    <button
+                      type="button"
+                      disabled={previewPage <= 1}
+                      onClick={() =>
+                        changePreviewPage(previewPage - 1)
+                      }
+                    >
+                      Previous
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={previewPage >= totalPreviewPages}
+                      onClick={() =>
+                        changePreviewPage(previewPage + 1)
+                      }
+                    >
+                      Next
+                    </button>
+                  </div>
                 </div>
               </section>
             )}
@@ -445,16 +620,20 @@ export default function App() {
   );
 }
 
+// Statistics Card
 function StatCard({ title, value, icon }) {
   return (
     <div className="stat-card">
-      <div className="stat-icon">{icon}</div>
+      {icon && <div className="stat-icon">{icon}</div>}
+
       <p>{title}</p>
+
       <h2>{Number(value).toLocaleString()}</h2>
     </div>
   );
 }
 
+// Dataset Management Component
 function DatasetSection({
   datasets,
   onOpen,
@@ -472,6 +651,7 @@ function DatasetSection({
         <label className="primary-btn upload-btn">
           <Upload size={17} />
           Upload Dataset
+
           <input
             type="file"
             accept=".csv,.xlsx"
@@ -484,7 +664,9 @@ function DatasetSection({
       {datasets.length === 0 ? (
         <div className="empty-state">
           <Database size={40} />
+
           <h3>No datasets found</h3>
+
           <p>Upload a CSV or XLSX file to get started.</p>
         </div>
       ) : (
@@ -510,6 +692,7 @@ function DatasetSection({
                   </td>
 
                   <td>{dataset.rows}</td>
+
                   <td>{dataset.columns}</td>
 
                   <td>
