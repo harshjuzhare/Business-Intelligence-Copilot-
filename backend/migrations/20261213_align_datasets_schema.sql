@@ -1,6 +1,6 @@
--- One-time migration: align the legacy datasets table with the current SQLAlchemy Dataset model.
+-- Align the legacy datasets table with the current SQLAlchemy Dataset model.
 -- Run against bic_db while the FastAPI backend is stopped.
--- The migration preserves existing dataset records and their user foreign-key relationship.
+-- Existing dataset rows and legacy metadata values are preserved.
 
 BEGIN;
 
@@ -46,20 +46,20 @@ BEGIN
         ALTER TABLE public.datasets RENAME COLUMN column_count TO columns;
     END IF;
 
-    -- These legacy fields are not part of the current Dataset model.
-    -- filename already preserves original_filename; file type is available from the file extension.
+    -- The current ORM does not write these legacy fields. Make them optional
+    -- rather than dropping them, preserving metadata on existing records.
     IF EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = 'datasets' AND column_name = 'dataset_name'
     ) THEN
-        ALTER TABLE public.datasets DROP COLUMN dataset_name;
+        ALTER TABLE public.datasets ALTER COLUMN dataset_name DROP NOT NULL;
     END IF;
 
     IF EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = 'datasets' AND column_name = 'file_type'
     ) THEN
-        ALTER TABLE public.datasets DROP COLUMN file_type;
+        ALTER TABLE public.datasets ALTER COLUMN file_type DROP NOT NULL;
     END IF;
 END
 $$;
