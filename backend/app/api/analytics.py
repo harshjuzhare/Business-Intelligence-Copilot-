@@ -7,6 +7,7 @@ from app.core.database import get_db
 from app.models.user import User
 from app.api.dependencies import get_current_user
 from app.api.datasets import get_owned_dataset, read_dataset
+from app.services.insight_engine import generate_dataset_insights
 
 router = APIRouter()
 
@@ -90,3 +91,15 @@ def correlation(
         for column, values in matrix.to_dict().items()
     }
     return {"columns": [str(column) for column in numeric.columns], "correlation": result}
+
+
+
+@router.get("/{dataset_id}/insights")
+def dataset_insights(
+    dataset_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Generate explainable data-quality, profile, and anomaly insights."""
+    df = _load_numeric_safe_dataset(dataset_id, user, db)
+    return generate_dataset_insights(df)
