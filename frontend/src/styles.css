@@ -746,3 +746,21 @@ body,
     grid-template-columns: 1fr 1fr;
   }
 }
+
+
+/* PDF report export */
+.report-export {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 20px;
+  flex-wrap: wrap;
+}
+.report-export small {
+  color: #c04444;
+  font-size: 12px;
+}
+.report-export button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
