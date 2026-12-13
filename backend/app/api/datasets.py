@@ -1,4 +1,5 @@
 from pathlib import Path
+import logging
 import uuid
 import math
 
@@ -20,6 +21,7 @@ from app.models.user import User
 from app.api.dependencies import get_current_user
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 def get_owned_dataset(dataset_id, user, db):
@@ -89,7 +91,14 @@ async def upload_dataset(
     except Exception as exc:
         db.rollback()
         path.unlink(missing_ok=True)
-        raise HTTPException(500, "Could not save dataset metadata") from exc
+        logger.exception(
+            "Failed to save dataset metadata for uploaded file %s",
+            file.filename
+        )
+        raise HTTPException(
+            status_code=500,
+            detail="Could not save dataset metadata"
+        ) from exc
 
     return {
         "id": dataset.id,
