@@ -764,3 +764,48 @@ body,
   opacity: 0.65;
   cursor: wait;
 }
+
+
+/* Workspace navigation */
+.nav-section-label {
+  padding: 18px 12px 5px;
+  color: #7f91b4;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.sidebar nav button {
+  width: 100%;
+  font-size: 13px;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.sidebar nav button.active {
+  box-shadow: inset 3px 0 0 #86aaff;
+}
+
+.sidebar nav button:disabled {
+  opacity: 0.35;
+}
+
+.main-content > .section-card,
+.main-content > .stats-grid,
+.main-content > .welcome-card {
+  animation: workspaceFadeIn 0.2s ease-out;
+}
+
+@keyframes workspaceFadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 600px) {
+  .sidebar nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nav-section-label {
+    grid-column: 1 / -1;
+  }
+}
