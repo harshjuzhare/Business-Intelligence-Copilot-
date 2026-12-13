@@ -10,6 +10,10 @@ import {
   BarChart3,
   RefreshCw,
   Sparkles,
+  Bot,
+  Lightbulb,
+  LineChart,
+  FileDown,
 } from "lucide-react";
 
 import api from "./api";
@@ -353,13 +357,54 @@ export default function App() {
             Datasets
           </button>
 
+          <div className="nav-section-label">WORKSPACE</div>
           <button
             className={activeTab === "dataset" ? "active" : ""}
             onClick={() => setActiveTab("dataset")}
             disabled={!selected}
           >
             <FileSpreadsheet size={19} />
-            Dataset Details
+            Dataset Preview
+          </button>
+          <button
+            className={activeTab === "analytics" ? "active" : ""}
+            onClick={() => setActiveTab("analytics")}
+            disabled={!selected}
+          >
+            <BarChart3 size={19} />
+            Analytics
+          </button>
+          <button
+            className={activeTab === "insights" ? "active" : ""}
+            onClick={() => setActiveTab("insights")}
+            disabled={!selected}
+          >
+            <Lightbulb size={19} />
+            AI Insights
+          </button>
+          <button
+            className={activeTab === "visualizations" ? "active" : ""}
+            onClick={() => setActiveTab("visualizations")}
+            disabled={!selected}
+          >
+            <LineChart size={19} />
+            Visualizations
+          </button>
+          <button
+            className={activeTab === "assistant" ? "active" : ""}
+            onClick={() => setActiveTab("assistant")}
+            disabled={!selected}
+          >
+            <Bot size={19} />
+            AI Assistant
+          </button>
+          <button
+            className={activeTab === "reports" ? "active" : ""}
+            onClick={() => setActiveTab("reports")}
+            disabled={!selected}
+          >
+            <FileDown size={19} />
+            Reports
           </button>
         </nav>
 
@@ -387,11 +432,16 @@ export default function App() {
         <header className="topbar">
           <div>
             <h2>
-              {activeTab === "dashboard"
-                ? "Dashboard"
-                : activeTab === "datasets"
-                  ? "Your Datasets"
-                  : "Dataset Details"}
+              {{
+                dashboard: "Dashboard",
+                datasets: "Your Datasets",
+                dataset: "Dataset Preview",
+                analytics: "Analytics",
+                insights: "AI Insights",
+                visualizations: "Data Visualizations",
+                assistant: "AI Assistant",
+                reports: "Reports & Export",
+              }[activeTab] || "Business Intelligence"}
             </h2>
 
             <p>Business Intelligence and Data Analytics Platform</p>
@@ -513,11 +563,6 @@ export default function App() {
               )}
             </section>
 
-            <ReportExportButton datasetId={selected.id} filename={selected.filename} />
-            <AnalyticsPanel datasetId={selected.id} />
-            <InsightsPanel datasetId={selected.id} />
-            <AIAssistant datasetId={selected.id} />
-            <VisualizationPanel datasetId={selected.id} />
 
             {/* Data Preview */}
             {preview && (
@@ -626,6 +671,44 @@ export default function App() {
             )}
           </>
         )}
+        {/* Dedicated workspace pages */}
+        {selected && activeTab === "analytics" && (
+          <AnalyticsPanel datasetId={selected.id} />
+        )}
+
+        {selected && activeTab === "insights" && (
+          <InsightsPanel datasetId={selected.id} />
+        )}
+
+        {selected && activeTab === "visualizations" && (
+          <VisualizationPanel datasetId={selected.id} />
+        )}
+
+        {selected && activeTab === "assistant" && (
+          <AIAssistant datasetId={selected.id} />
+        )}
+
+        {selected && activeTab === "reports" && (
+          <section className="section-card">
+            <div className="section-heading">
+              <div>
+                <h3>Export dataset report</h3>
+                <p>Generate a downloadable PDF report for {selected.filename}.</p>
+              </div>
+            </div>
+            <ReportExportButton datasetId={selected.id} filename={selected.filename} />
+          </section>
+        )}
+
+        {["analytics", "insights", "visualizations", "assistant", "reports"].includes(activeTab) && !selected && (
+          <section className="section-card empty-state">
+            <Database size={38} />
+            <h3>Select a dataset first</h3>
+            <p>Open a dataset from the Datasets page to use this workspace.</p>
+            <button className="primary-btn" onClick={() => setActiveTab("datasets")}>Browse datasets</button>
+          </section>
+        )}
+
       </main>
     </div>
   );
