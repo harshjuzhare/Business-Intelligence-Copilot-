@@ -1,148 +1,144 @@
 # Business Intelligence Copilot
 
-An AI-powered Business Intelligence platform that transforms raw business data into meaningful insights, interactive visualizations, and data-driven recommendations.
+A full-stack business intelligence application for uploading datasets, exploring data quality, calculating statistical summaries, creating charts, and asking AI-assisted questions about business data.
 
-## Overview
+## Current Features
 
-Business Intelligence Copilot is an intelligent analytics platform designed to simplify data analysis for businesses and individuals.
-
-Users can upload CSV and Excel datasets, explore their data, generate statistical insights, and interact with an AI-powered analytics assistant to make informed decisions.
-
-## Key Features
-
-- **Dataset Management:** Upload, preview, manage, and delete CSV and Excel datasets.
-- **Data Analysis:** Generate statistical summaries and explore dataset characteristics.
-- **AI-Powered Insights:** Get intelligent explanations and recommendations from business data.
-- **Interactive Dashboards:** Visualize important business metrics through charts and graphs.
-- **Data Visualization:** Convert complex datasets into understandable visual representations.
-- **Secure Authentication:** User registration, login, and protected API endpoints.
+- JWT-based registration, login, and protected API routes.
+- CSV and XLSX upload with configurable size limit.
+- Per-user dataset listing, preview, search, pagination, statistics, and deletion.
+- Missing-value handling (mean, median, mode, or row removal) and duplicate removal. Cleaning creates a separate output file and preserves the uploaded source.
+- Numeric statistical summaries, missing-value counts, categorical profiles, duplicate counts, and correlation matrices.
+- Bar, line, pie, and histogram chart data with a React/Recharts interface.
+- Optional Google Gemini assistant that can use a small sample and schema from a selected dataset.
+- Dashboard totals and recent dataset activity.
+- CSV export.
 
 ## Technology Stack
 
-### Backend
-- Python
-- FastAPI
-- PostgreSQL
-- SQLAlchemy
-- Pandas
-- JWT Authentication
+**Backend:** Python, FastAPI, SQLAlchemy, PostgreSQL, Pandas, NumPy, JWT  
+**Frontend:** React 18, Vite, Axios, Recharts, Lucide React  
+**AI:** Google Gemini API (optional; requires an API key)
 
-### Frontend
-- Modern Web Technologies
-- React (planned/in development)
-
-### Data Processing & AI
-- Pandas
-- NumPy
-- Machine Learning
-- Generative AI (planned/in development)
-
-## Project Structure
+## Repository Layout
 
 ```text
-business-intelligence-copilot/
-│
-├── backend/
-│   ├── app/
-│   │   ├── api/
-│   │   ├── models/
-│   │   ├── schemas/
-│   │   └── core/
-│   ├── main.py
-│   └── requirements.txt
-│
-├── frontend/
-│
-└── README.md
+backend/
+  app/
+    api/          # FastAPI route modules
+    core/         # Configuration, database, security
+    models/       # SQLAlchemy models
+    services/     # Business logic
+  tests/          # Backend unit tests
+  main.py
+  requirements.txt
+frontend/
+  src/
+    components/
+    App.jsx
+    api.js
+    styles.css
+  package.json
+README.md
 ```
 
-*The structure may evolve as development progresses.*
-
-## Getting Started
-
-### Prerequisites
+## Prerequisites
 
 - Python 3.10+
 - PostgreSQL
-- Node.js and npm
-- Git
+- Node.js 18+ and npm
 
-### Backend Setup
+## Backend Setup (Windows PowerShell)
 
-1. Clone the repository:
+1. Create and activate a virtual environment:
 
-```bash
-git clone https://github.com/YOUR_USERNAME/business-intelligence-copilot.git
+   ```powershell
+   cd backend
+   py -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   ```
+
+2. Install Python dependencies:
+
+   ```powershell
+   py -m pip install --upgrade pip
+   py -m pip install -r requirements.txt
+   ```
+
+3. Create a PostgreSQL database, for example `bic_db`, then create `backend/.env`:
+
+   ```env
+   APP_NAME=Business Intelligence Copilot
+   DATABASE_URL=postgresql://postgres:YOUR_POSTGRES_PASSWORD@localhost:5432/bic_db
+   SECRET_KEY=REPLACE_WITH_A_LONG_RANDOM_SECRET
+   GEMINI_API_KEY=
+   UPLOAD_DIR=uploads
+   MAX_UPLOAD_SIZE=10485760
+   ```
+
+   Keep `.env` private. Do not commit database passwords, JWT secrets, or provider API keys. Set a strong unique `SECRET_KEY` before running the application.
+
+4. Start the API from the `backend` directory:
+
+   ```powershell
+   py -m uvicorn main:app --reload
+   ```
+
+5. Open the interactive API documentation at `http://127.0.0.1:8000/docs`.
+
+The API is versioned under `/api/v1`. The root and `/health` endpoints are available for basic service checks.
+
+## Frontend Setup
+
+Open a second terminal:
+
+```powershell
+cd frontend
+npm install
+npm run dev
 ```
 
-2. Navigate to the backend:
+Vite normally serves the frontend at `http://localhost:5173`. The API client currently targets `http://127.0.0.1:8000/api/v1`.
 
-```bash
-cd business-intelligence-copilot/backend
+Create an account in the application, sign in, and upload a CSV or XLSX dataset to use the dataset features.
+
+## Optional Gemini Setup
+
+To enable the AI assistant, set a valid `GEMINI_API_KEY` in `backend/.env`, restart the backend, open a dataset, and ask a question in the **AI Business Insights** panel. The assistant sends the dataset schema and up to five sample rows with the question; avoid uploading sensitive or confidential data to external AI services.
+
+## Main API Routes
+
+All routes below are prefixed with `/api/v1` unless noted.
+
+| Area | Routes |
+|---|---|
+| Authentication | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` |
+| Datasets | `POST /datasets/upload`, `GET /datasets/`, `GET /datasets/{id}/preview`, `GET /datasets/{id}/statistics`, `DELETE /datasets/{id}` |
+| Cleaning | `POST /cleaning/{id}` |
+| Analytics | `GET /analytics/{id}/summary`, `GET /analytics/{id}/correlation` |
+| Visualization | `GET /visualizations/{id}/columns`, `GET /visualizations/{id}/chart` |
+| AI | `POST /ai/ask` |
+| Dashboard | `GET /dashboard/overview` |
+| Export | `GET /exports/{id}/csv` |
+
+Protected routes require an `Authorization: Bearer <access_token>` header.
+
+## Tests
+
+From the `backend` directory:
+
+```powershell
+py -m pip install pytest
+py -m pytest -q
 ```
 
-3. Create a virtual environment:
-
-```bash
-python -m venv .venv
-```
-
-4. Activate the environment (Windows):
-
-```bash
-.venv\Scripts\activate
-```
-
-5. Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-6. Configure environment variables in a `.env` file.
-
-7. Start the development server:
-
-```bash
-uvicorn main:app --reload
-```
-
-Backend API documentation:
-
-`http://127.0.0.1:8000/docs`
+The current automated tests cover analytics JSON serialization. API integration and full browser workflows should also be tested against a configured local PostgreSQL database.
 
 ## Development Status
 
-**Currently in Development**
-
-Completed:
-- Backend project setup
-- User authentication
-- PostgreSQL integration
-- Dataset upload and management
-- CSV and Excel preview
-- Dataset statistics API
-
-Upcoming:
-- Advanced data analysis engine
-- AI-powered business insights
-- Interactive dashboard
-- Data visualization
-- Frontend integration
-- Android application
-
-## Project Goals
-
-The goal is to build an end-to-end AI-powered Business Intelligence solution that makes data analytics more accessible, efficient, and intelligent.
+This repository is under active development. The web application includes the backend routes and frontend panels listed above. Runtime compatibility, database migrations, deployment hardening, and broader automated integration coverage remain ongoing work. The current backend creates tables from SQLAlchemy models at application startup; a migration workflow has not yet been added.
 
 ## Author
 
-**Harsh Juzhare**
-
-B.Tech Information Technology Student
-
-GitHub: [@harshjuzhare](https://github.com/harshjuzhare)
-
----
-
-*Built with Python, FastAPI, PostgreSQL, and AI.*
+**Harsh Juzhare** — B.Tech Information Technology Student  
+GitHub: https://github.com/harshjuzhare
