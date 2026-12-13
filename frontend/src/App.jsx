@@ -1,0 +1,541 @@
+import React, { useEffect, useState } from "react";
+import {
+  LayoutDashboard,
+  Database,
+  Upload,
+  LogOut,
+  FileSpreadsheet,
+  Trash2,
+  Eye,
+  BarChart3,
+  RefreshCw,
+  Sparkles,
+} from "lucide-react";
+
+import api from "./api";
+
+export default function App() {
+  const [token, setToken] = useState(localStorage.getItem("bic_token"));
+  const [user, setUser] = useState(null);
+
+  const [mode, setMode] = useState("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+
+  const [datasets, setDatasets] = useState([]);
+  const [overview, setOverview] = useState({});
+  const [selected, setSelected] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [statistics, setStatistics] = useState(null);
+
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [activeTab, setActiveTab] = useState("dashboard");
+
+  useEffect(() => {
+    if (token) loadDashboard();
+  }, [token]);
+
+  async function authenticate(e) {
+    e.preventDefault();
+    setLoading(true);
+    setMessage("");
+
+    try {
+      if (mode === "register") {
+        await api.post("/auth/register", {
+          full_name: fullName,
+          email,
+          password,
+        });
+      }
+
+      const form = new URLSearchParams();
+      form.append("username", email);
+      form.append("password", password);
+
+      const response = await api.post("/auth/login", form, {
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+      });
+
+      localStorage.setItem("bic_token", response.data.access_token);
+      setToken(response.data.access_token);
+    } catch (error) {
+      setMessage(
+        error.response?.data?.detail || "Authentication failed."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function loadDashboard() {
+    try {
+      const [me, list, stats] = await Promise.all([
+        api.get("/auth/me"),
+        api.get("/datasets/"),
+        api.get("/dashboard/overview"),
+      ]);
+
+      setUser(me.data);
+      setDatasets(list.data);
+      setOverview(stats.data);
+    } catch (error) {
+      if (error.response?.status === 401) logout();
+      else setMessage("Could not load dashboard data.");
+    }
+  }
+
+  async function uploadDataset(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    setLoading(true);
+    setMessage("");
+
+    try {
+      await api.post("/datasets/upload", formData);
+      setMessage("Dataset uploaded successfully.");
+      await loadDashboard();
+    } catch (error) {
+      setMessage(
+        error.response?.data?.detail || "Upload failed."
+      );
+    } finally {
+      setLoading(false);
+      e.target.value = "";
+    }
+  }
+
+  async function openDataset(dataset) {
+    setSelected(dataset);
+    setPreview(null);
+    setStatistics(null);
+
+    try {
+      const [previewResponse, statsResponse] = await Promise.all([
+        api.get(`/datasets/${dataset.id}/preview`),
+        api.get(`/datasets/${dataset.id}/statistics`),
+      ]);
+
+      setPreview(previewResponse.data);
+      setStatistics(statsResponse.data);
+      setActiveTab("dataset");
+    } catch {
+      setMessage("Unable to load dataset details.");
+    }
+  }
+
+  async function cleanDataset(id) {
+    setLoading(true);
+
+    try {
+      const response = await api.post(`/cleaning/${id}`, {
+        missing_strategy: "mean",
+        remove_duplicates: true,
+      });
+
+      setMessage(
+        `Cleaning completed. Removed ${response.data.removed_rows} rows.`
+      );
+
+      await loadDashboard();
+    } catch (error) {
+      setMessage(
+        error.response?.data?.detail || "Cleaning failed."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function deleteDataset(id) {
+    if (!window.confirm("Delete this dataset permanently?")) return;
+
+    try {
+      await api.delete(`/datasets/${id}`);
+      setMessage("Dataset deleted.");
+      setSelected(null);
+      setPreview(null);
+      await loadDashboard();
+    } catch {
+      setMessage("Dataset deletion failed.");
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem("bic_token");
+    setToken(null);
+    setUser(null);
+    setDatasets([]);
+    setSelected(null);
+  }
+
+  if (!token) {
+    return (
+      <div className="auth-page">
+        <div className="auth-card">
+          <div className="brand-icon">
+            <BarChart3 size={30} />
+          </div>
+
+          <h1>Business Intelligence Copilot</h1>
+          <p>Turn your business data into useful insights.</p>
+
+          <form onSubmit={authenticate}>
+            {mode === "register" && (
+              <input
+                placeholder="Full name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+              />
+            )}
+
+            <input
+              type="email"
+              placeholder="Email address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+
+            <input
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              minLength={8}
+              required
+            />
+
+            <button disabled={loading}>
+              {loading
+                ? "Please wait..."
+                : mode === "login"
+                  ? "Sign In"
+                  : "Create Account"}
+            </button>
+          </form>
+
+          {message && <div className="message">{message}</div>}
+
+          <p className="switch-mode">
+            {mode === "login"
+              ? "Don't have an account?"
+              : "Already have an account?"}
+
+            <button
+              className="text-button"
+              onClick={() =>
+                setMode(mode === "login" ? "register" : "login")
+              }
+            >
+              {mode === "login" ? "Register" : "Login"}
+            </button>
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="app-layout">
+      <aside className="sidebar">
+        <div className="sidebar-brand">
+          <BarChart3 size={27} />
+          <span>BIC Copilot</span>
+        </div>
+
+        <nav>
+          <button
+            className={activeTab === "dashboard" ? "active" : ""}
+            onClick={() => setActiveTab("dashboard")}
+          >
+            <LayoutDashboard size={19} />
+            Dashboard
+          </button>
+
+          <button
+            className={activeTab === "datasets" ? "active" : ""}
+            onClick={() => setActiveTab("datasets")}
+          >
+            <Database size={19} />
+            Datasets
+          </button>
+
+          <button
+            className={activeTab === "dataset" ? "active" : ""}
+            onClick={() => setActiveTab("dataset")}
+            disabled={!selected}
+          >
+            <FileSpreadsheet size={19} />
+            Dataset Details
+          </button>
+        </nav>
+
+        <div className="sidebar-bottom">
+          <div className="user-info">
+            <div className="avatar">
+              {user?.full_name?.charAt(0)?.toUpperCase() || "U"}
+            </div>
+            <div>
+              <strong>{user?.full_name || "User"}</strong>
+              <small>{user?.email}</small>
+            </div>
+          </div>
+
+          <button className="logout" onClick={logout}>
+            <LogOut size={18} />
+            Logout
+          </button>
+        </div>
+      </aside>
+
+      <main className="main-content">
+        <header className="topbar">
+          <div>
+            <h2>
+              {activeTab === "dashboard"
+                ? "Dashboard"
+                : activeTab === "datasets"
+                  ? "Your Datasets"
+                  : "Dataset Details"}
+            </h2>
+            <p>Business Intelligence and Data Analytics Platform</p>
+          </div>
+
+          <button className="refresh-btn" onClick={loadDashboard}>
+            <RefreshCw size={17} />
+            Refresh
+          </button>
+        </header>
+
+        {message && (
+          <div className="message">
+            {message}
+            <button onClick={() => setMessage("")}>×</button>
+          </div>
+        )}
+
+        {activeTab === "dashboard" && (
+          <>
+            <section className="welcome-card">
+              <div>
+                <span className="eyebrow">INTELLIGENCE OVERVIEW</span>
+                <h1>Welcome, {user?.full_name || "User"}</h1>
+                <p>
+                  Manage datasets, analyze business information,
+                  and generate insights.
+                </p>
+              </div>
+              <Sparkles size={48} />
+            </section>
+
+            <section className="stats-grid">
+              <StatCard
+                title="Total Datasets"
+                value={overview.total_datasets ?? 0}
+                icon={<Database />}
+              />
+              <StatCard
+                title="Total Rows"
+                value={overview.total_rows ?? 0}
+                icon={<FileSpreadsheet />}
+              />
+              <StatCard
+                title="Total Columns"
+                value={overview.total_columns ?? 0}
+                icon={<BarChart3 />}
+              />
+            </section>
+
+            <DatasetSection
+              datasets={datasets.slice(0, 5)}
+              onOpen={openDataset}
+              onDelete={deleteDataset}
+              uploadDataset={uploadDataset}
+            />
+          </>
+        )}
+
+        {activeTab === "datasets" && (
+          <DatasetSection
+            datasets={datasets}
+            onOpen={openDataset}
+            onDelete={deleteDataset}
+            uploadDataset={uploadDataset}
+          />
+        )}
+
+        {activeTab === "dataset" && selected && (
+          <>
+            <section className="section-card">
+              <div className="section-heading">
+                <div>
+                  <h3>{selected.filename}</h3>
+                  <p>Dataset analysis and preview</p>
+                </div>
+
+                <button
+                  className="primary-btn"
+                  disabled={loading}
+                  onClick={() => cleanDataset(selected.id)}
+                >
+                  <Sparkles size={17} />
+                  Clean Dataset
+                </button>
+              </div>
+
+              {statistics && (
+                <div className="stats-grid compact">
+                  <StatCard title="Rows" value={statistics.rows} />
+                  <StatCard title="Columns" value={statistics.columns} />
+                  <StatCard
+                    title="Missing Values"
+                    value={statistics.missing_values}
+                  />
+                  <StatCard
+                    title="Duplicates"
+                    value={statistics.duplicates}
+                  />
+                </div>
+              )}
+            </section>
+
+            {preview && (
+              <section className="section-card">
+                <h3>Data Preview</h3>
+
+                <div className="table-wrapper">
+                  <table>
+                    <thead>
+                      <tr>
+                        {preview.columns.map((column) => (
+                          <th key={column}>{column}</th>
+                        ))}
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {preview.data.map((row, index) => (
+                        <tr key={index}>
+                          {preview.columns.map((column) => (
+                            <td key={column}>
+                              {String(row[column] ?? "")}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function StatCard({ title, value, icon }) {
+  return (
+    <div className="stat-card">
+      <div className="stat-icon">{icon}</div>
+      <p>{title}</p>
+      <h2>{Number(value).toLocaleString()}</h2>
+    </div>
+  );
+}
+
+function DatasetSection({
+  datasets,
+  onOpen,
+  onDelete,
+  uploadDataset,
+}) {
+  return (
+    <section className="section-card">
+      <div className="section-heading">
+        <div>
+          <h3>Dataset Management</h3>
+          <p>Upload and manage your business data.</p>
+        </div>
+
+        <label className="primary-btn upload-btn">
+          <Upload size={17} />
+          Upload Dataset
+          <input
+            type="file"
+            accept=".csv,.xlsx"
+            onChange={uploadDataset}
+            hidden
+          />
+        </label>
+      </div>
+
+      {datasets.length === 0 ? (
+        <div className="empty-state">
+          <Database size={40} />
+          <h3>No datasets found</h3>
+          <p>Upload a CSV or XLSX file to get started.</p>
+        </div>
+      ) : (
+        <div className="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Filename</th>
+                <th>Rows</th>
+                <th>Columns</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {datasets.map((dataset) => (
+                <tr key={dataset.id}>
+                  <td>
+                    <div className="file-name">
+                      <FileSpreadsheet size={18} />
+                      {dataset.filename}
+                    </div>
+                  </td>
+
+                  <td>{dataset.rows}</td>
+                  <td>{dataset.columns}</td>
+
+                  <td>
+                    <div className="actions">
+                      <button
+                        title="View dataset"
+                        onClick={() => onOpen(dataset)}
+                      >
+                        <Eye size={17} />
+                      </button>
+
+                      <button
+                        title="Delete dataset"
+                        className="danger"
+                        onClick={() => onDelete(dataset.id)}
+                      >
+                        <Trash2 size={17} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}

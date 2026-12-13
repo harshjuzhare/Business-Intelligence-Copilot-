@@ -1,0 +1,9 @@
+Date,Product,Category,Quantity,Price,Region
+2026-01-01,Laptop,Electronics,5,50000,Nagpur
+2026-01-02,Mobile,Electronics,10,20000,Mumbai
+2026-01-03,Chair,Furniture,8,3000,Pune
+2026-01-04,Table,Furniture,4,7000,Nagpur
+2026-01-05,Laptop,Electronics,3,50000,Mumbai
+2026-01-06,Mobile,Electronics,7,20000,Pune
+2026-01-07,Chair,Furniture,12,3000,Mumbai
+2026-01-08,Table,Furniture,6,7000,Nagpur
